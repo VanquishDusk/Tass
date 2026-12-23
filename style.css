@@ -1,0 +1,163 @@
+:root{color-scheme:light;--ink:#1b2247;--paper:#fffefa;--line:#a9c8ec;--red:#d9271e;--blue:#1c57d6;--yellow:#ffde3b;--soft:#e9eef8;
+  --wob:14px 18px 13px 19px/18px 13px 19px 14px;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#a9d6d0;color:var(--ink);font:17px/1.4 "Patrick Hand","Comic Sans MS",cursive;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:none}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+h1,h2,h3,button,b{font-family:"Londrina Solid",Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em}
+h1,h2,h3,p{margin:0}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+button{appearance:none;min-height:44px;padding:6px 16px;border:2.5px solid var(--ink);border-radius:var(--wob);background:var(--paper);color:var(--ink);font-size:21px;line-height:1.1;cursor:pointer;box-shadow:0 3px 0 var(--ink);touch-action:manipulation;transition:transform .06s,box-shadow .06s}
+button:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(hover:hover){button:not(:disabled):hover{background:#fff6bf}.yellow:not(:disabled):hover,#fight:not(:disabled):hover{background:#ffe96e}}
+.icon{width:46px;height:46px;padding:0;display:inline-grid;place-items:center}
+.tag{display:inline-flex;align-items:center;gap:7px;padding:4px 14px 4px 10px;font-size:19px;white-space:nowrap}
+.yellow{background:var(--yellow)}
+[aria-pressed=true]{background:var(--ink);color:#fff}
+@media(hover:hover){button[aria-pressed=true]:hover{background:#333d72}}
+
+/* Which panels show in which mode */
+body:not([data-mode=title]) #title,body[data-mode=title] #top,body:not([data-mode=setup]) #tray,body:not([data-mode=battle]) #war,body:not([data-mode=over]) #over,body:not(.driving) #me,body.driving #war,body.driving #top .left,body.driving #top .right{display:none}
+
+/* Title */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,3.4vh,34px);padding:calc(16px + var(--t)) calc(20px + var(--r)) calc(16px + var(--b)) calc(clamp(20px,6vw,90px) + var(--l));pointer-events:none}
+#title>*{pointer-events:auto}
+#title::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,254,250,.93),rgba(255,254,250,.72) 34%,rgba(255,254,250,0) 62%);pointer-events:none}
+.logo,#menu,#boot{position:relative}
+.logo h1{display:flex;font-weight:900;font-size:clamp(92px,25vmin,220px);line-height:.8}
+.logo h1 span{color:var(--red);-webkit-text-stroke:clamp(3px,.7vmin,6px) var(--ink);paint-order:stroke fill;filter:drop-shadow(0 .045em 0 var(--ink));transform:rotate(-4deg) translateY(.02em)}
+.logo h1 span+span{margin-left:.03em;transform:rotate(3deg)}
+.logo h1 span:nth-child(3){color:var(--blue);transform:rotate(-3deg) translateY(.03em)}.logo h1 span:nth-child(4){color:var(--blue);transform:rotate(5deg)}
+.logo p{margin-top:.55em;font-size:clamp(19px,3.1vmin,28px);line-height:1.1}
+#menu{display:grid;gap:12px;width:min(340px,100%)}
+.big{display:grid;gap:1px;text-align:left;padding:9px 20px 11px;font-size:29px}
+.big small{font:16px/1.2 "Patrick Hand",cursive}
+.pair{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}
+#boot:empty{display:none}
+body:not(.ready) #menu{visibility:hidden}
+
+/* Top bar */
+#top{position:fixed;top:0;left:0;right:0;display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:start;gap:8px;padding:calc(10px + var(--t)) calc(12px + var(--r)) 0 calc(12px + var(--l));pointer-events:none}
+#top button{pointer-events:auto}
+#top .left{display:flex;gap:8px}#top .right{display:flex;justify-content:flex-end;grid-column:3}
+#tally{grid-column:2;display:flex;align-items:stretch;border:2.5px solid var(--ink);border-radius:var(--wob);overflow:hidden;background:var(--paper);box-shadow:0 3px 0 var(--ink);height:46px}
+.side{display:flex;align-items:center;gap:8px;padding:0 12px;color:#fff;white-space:nowrap}
+.side.red{background:var(--red)}.side.blue{background:var(--blue)}
+.side b{font-size:27px;line-height:1;min-width:1ch;text-align:center}
+.side span{display:inline-flex;align-items:center;gap:2px;font-size:17px}.side span svg{width:17px;height:17px}
+.mini{width:36px;height:36px;min-height:0;border:0;background:none;color:#fff;box-shadow:none;margin:0 -6px}
+@media(hover:hover){button.mini:not(:disabled):hover{background:rgba(255,255,255,.2)}}
+.mini svg{width:21px;height:21px}
+#tug{width:min(34vw,380px);background:var(--blue);position:relative;display:none}
+#tug i{position:absolute;inset:0 50% 0 0;background:var(--red);border-right:4px solid #fff;transition:right .25s}
+body[data-mode=battle] #tug,body[data-mode=over] #tug{display:block}
+body[data-mode=battle] .side span,body[data-mode=over] .side span,body[data-mode=battle] .mini,body[data-mode=over] .mini,body.level .side.blue .mini{display:none}
+body[data-mode=over] #top .left #maps,body[data-mode=battle] #maps,body.level #maps{pointer-events:none}
+
+/* Fighter tray */
+#tray{position:fixed;left:0;right:0;bottom:0;margin:auto;width:max-content;max-width:100%;display:grid;grid-template:"blurb blurb blurb" "tabs tabs fight" "cards tools fight" / auto auto auto;gap:0 14px;align-items:end;padding:0 calc(14px + var(--r)) calc(12px + var(--b)) calc(14px + var(--l));pointer-events:none}
+#tray button{pointer-events:auto}
+#blurb{grid-area:blurb;justify-self:start;background:var(--ink);color:#fff;padding:4px 13px 5px;border-radius:var(--wob);margin-bottom:9px;font-size:17px;line-height:1.25}
+#blurb b{font-size:20px;margin-right:6px}
+#tabs{grid-area:tabs;display:flex;gap:4px;padding-left:12px}
+#tabs button{border-radius:12px 14px 0 0;box-shadow:none;border-bottom:0;min-height:38px;padding:3px 15px 4px;font-size:18px;background:#dbe5f5;transform:none}
+#tabs button[aria-selected=true]{background:var(--paper);position:relative;z-index:1;margin-bottom:-2.5px;padding-bottom:7px}
+#cards{grid-area:cards;display:flex;gap:7px;padding:9px;background:var(--paper);background-image:repeating-linear-gradient(transparent 0 20px,#d6e5f7 20px 21.5px);border:2.5px solid var(--ink);border-radius:var(--wob);box-shadow:0 3px 0 var(--ink);pointer-events:auto}
+#cards button{width:104px;height:118px;min-height:0;padding:0 2px 5px;display:grid;grid-template-rows:1fr auto auto;justify-items:center;border-color:transparent;box-shadow:none;border-radius:11px 13px 12px 14px;background:none;font-size:18px;overflow:hidden;position:relative}
+#cards button:active{transform:scale(.96)}
+#cards button img{width:100%;height:80px;object-fit:contain;mix-blend-mode:multiply;pointer-events:none}
+#cards button[aria-pressed=true]{background:var(--yellow);border-color:var(--ink);color:var(--ink)}
+#cards em{font:15px/1 "Patrick Hand",cursive;display:inline-flex;align-items:center;gap:1px}#cards em svg{width:15px;height:15px;color:var(--blue)}
+#cards .no{opacity:.38}
+#tools{grid-area:tools;display:grid;grid-template-columns:46px 46px;gap:10px;padding-bottom:3px;align-self:center}
+#brush b{font-size:22px}
+#fight{grid-area:fight;align-self:end;height:122px;padding:0 28px;font-size:42px;font-weight:900;background:var(--yellow);transform:rotate(-2deg);margin-bottom:3px}
+#fight:active{transform:rotate(-2deg) translateY(3px)}
+
+/* Battle */
+#war{position:fixed;left:0;right:0;bottom:calc(14px + var(--b));display:flex;justify-content:center;gap:10px;padding:0 12px;pointer-events:none}
+#war button{pointer-events:auto}
+#speed{display:flex}#speed button{border-radius:0;margin-left:-2.5px;padding:6px 14px;font-size:19px}
+#speed button:first-child{border-radius:14px 0 0 13px;margin:0}#speed button:last-child{border-radius:0 14px 16px 0}
+
+/* Driving a fighter */
+#me{position:fixed;inset:0;pointer-events:none}
+#who{position:absolute;left:calc(12px + var(--l));top:calc(10px + var(--t));display:flex;align-items:center;gap:10px;background:var(--paper);border:2.5px solid var(--ink);border-radius:var(--wob);padding:4px 8px 4px 6px;box-shadow:0 3px 0 var(--ink)}
+#who img{width:46px;height:46px;object-fit:cover;object-position:50% 20%;mix-blend-mode:multiply}#who b{font-size:20px;line-height:1.1}
+#letgo{pointer-events:auto;font-size:18px;padding:4px 12px;min-height:44px;box-shadow:none}
+.hp{width:104px;height:11px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:#fff}.hp i{display:block;height:100%;background:#35b85f;transition:width .12s}
+#cross{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;border:2.5px solid var(--ink)}
+#stick{position:absolute;left:calc(26px + var(--l));bottom:calc(30px + var(--b));width:132px;height:132px;border-radius:50%;background:rgba(255,254,250,.55);border:2.5px solid var(--ink);pointer-events:auto;touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--paper);border:2.5px solid var(--ink)}
+#hit,#jump{position:absolute;border-radius:50%;pointer-events:auto;touch-action:none;padding:0}
+#hit{right:calc(24px + var(--r));bottom:calc(34px + var(--b));width:108px;height:108px;font-size:26px;background:var(--yellow)}
+#jump{right:calc(140px + var(--r));bottom:calc(24px + var(--b));width:74px;height:74px;font-size:20px}
+#keys{position:absolute;left:0;right:0;bottom:calc(16px + var(--b));width:max-content;max-width:94%;margin:auto;background:var(--ink);color:#fff;padding:4px 14px 5px;border-radius:var(--wob)}
+body.touch #keys,body:not(.touch) #stick,body:not(.touch) #hit,body:not(.touch) #jump{display:none}
+body.driving #top{justify-items:end}body.driving #tally{grid-column:1/-1}body.driving #tug{width:min(20vw,220px)}
+
+/* Result */
+#over{position:fixed;left:0;right:0;bottom:calc(20px + var(--b));margin:auto;width:min(620px,calc(100% - 24px));text-align:center;background:var(--paper);background-image:repeating-linear-gradient(transparent 0 29px,#d6e5f7 29px 31px);border:3px solid var(--ink);border-radius:20px 26px 18px 28px/26px 18px 28px 20px;box-shadow:0 5px 0 var(--ink);padding:14px 20px 20px;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:translateY(60px) rotate(3deg);opacity:0}}
+#over h2{font-size:clamp(44px,9vw,68px);font-weight:900;line-height:1}#over[data-w="0"] h2{color:var(--red)}#over[data-w="1"] h2{color:var(--blue)}
+#facts{font-size:19px;margin:4px 0 14px}
+#stars{height:42px}#stars:empty{display:none}#stars svg{width:40px;height:40px;fill:#fff;stroke-width:1.8}#stars .on{fill:var(--yellow)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+
+#toast{position:fixed;left:0;right:0;top:calc(72px + var(--t));margin:auto;width:max-content;max-width:min(560px,92%);background:var(--ink);color:#fff;border-radius:var(--wob);padding:6px 16px 7px;font-size:18px;line-height:1.25;text-align:center;opacity:0;transform:translateY(-8px);transition:.2s;pointer-events:none}
+#toast.on{opacity:1;transform:none}
+
+dialog{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:3px solid var(--ink);border-radius:20px 26px 18px 28px/26px 18px 28px 20px;background:var(--paper);color:var(--ink);padding:20px 22px 24px;box-shadow:0 6px 0 var(--ink);touch-action:pan-y;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(27,34,71,.5)}
+dialog h2{font-size:38px;line-height:1;margin-bottom:10px}dialog h3{font-size:23px;margin:14px 0 4px}dialog p{max-width:62ch}
+dialog ul{margin:0;padding-left:20px}dialog li{margin:3px 0}dialog form{margin-top:18px}
+kbd{font:inherit;font-size:15px;border:1.8px solid var(--ink);border-radius:6px;padding:0 6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:0 26px}
+#d-set{width:min(400px,calc(100vw - 24px))}
+.sw{display:flex;justify-content:space-between;align-items:center;min-height:50px;font-size:20px;cursor:pointer}
+.sw input{appearance:none;width:56px;height:32px;margin:0;border:2.5px solid var(--ink);border-radius:17px;background:var(--soft);position:relative;cursor:pointer}
+.sw input::after{content:"";position:absolute;left:3px;top:2.5px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:left .12s}
+.sw input:checked{background:var(--yellow)}.sw input:checked::after{left:26px}
+#s-help{margin-top:10px;width:100%}
+#maplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+#maplist button{display:grid;gap:3px;text-align:left;padding:10px 14px 12px;font-size:25px;border-left-width:16px}
+#maplist small,#levels small{font:16px/1.25 "Patrick Hand",cursive}
+#maplist button[aria-pressed=true]{background:var(--yellow);color:var(--ink)}
+#levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:12px;margin-top:14px}
+#levels button{display:grid;grid-template-columns:auto 1fr;gap:0 10px;text-align:left;align-items:center;padding:8px 12px 9px;font-size:21px}
+#levels b{font-size:38px;font-weight:900;grid-row:span 2;min-width:1.1ch;text-align:center}
+#levels small{display:flex;align-items:center;gap:1px}#levels small svg{width:19px;height:19px;fill:#fff;stroke-width:1.8}#levels small .on{fill:var(--yellow)}
+
+/* Narrow: tray becomes a full-width sheet */
+@media(max-width:860px){
+  #tray{width:100%;grid-template:"blurb blurb" "tools fight" "tabs tabs" "cards cards"/minmax(0,1fr) auto;gap:0 10px;padding:0 calc(8px + var(--r)) calc(8px + var(--b)) calc(8px + var(--l))}
+  #cards{justify-content:center;gap:4px;padding:6px 5px}#cards button{width:min(104px,20%);height:102px;font-size:clamp(14px,4vw,18px)}#cards button img{height:64px}
+  #tabs{padding-left:8px}#tabs button{flex:0 1 auto;padding:3px 11px 4px}
+  #tools{grid-template-columns:repeat(4,46px);gap:8px;margin-bottom:12px;align-self:end;padding:0}#fight{height:54px;font-size:32px;padding:0 24px;margin-bottom:12px}
+  #blurb{font-size:16px;margin-bottom:10px}
+}
+@media(max-width:620px){
+  #top{grid-template-columns:auto 1fr;grid-template-rows:auto auto}#top .right{grid-column:2;grid-row:1}#tally{grid-column:1/-1;grid-row:2;justify-self:center}
+  body[data-mode=battle] #top,body[data-mode=over] #top{grid-template-columns:auto 1fr auto}body[data-mode=battle] #tally,body[data-mode=over] #tally{grid-row:1;grid-column:2}body[data-mode=battle] #top .right,body[data-mode=over] #top .right{grid-column:3}
+  body[data-mode=battle] #maps,body[data-mode=over] #maps{display:none}
+  #tug{width:auto;min-width:60px;flex:1}body[data-mode=battle] #tally,body[data-mode=over] #tally{width:100%}
+  body.driving #top{grid-template-columns:1fr;padding-top:calc(74px + var(--t))}body.driving #tally{width:auto;justify-self:start;height:38px}body.driving #tug{width:90px;flex:none}
+  #war{gap:7px}#edit span{display:none}#edit{width:46px;padding:0;justify-content:center}
+  #title{justify-content:space-between;padding-inline:20px;padding-top:calc(34px + var(--t));padding-bottom:calc(26px + var(--b))}
+  #title::before{background:linear-gradient(rgba(255,254,250,.95),rgba(255,254,250,.6) 26%,rgba(255,254,250,0) 40%,rgba(255,254,250,0) 48%,rgba(255,254,250,.75) 66%)}
+  .logo h1{font-size:33vw;justify-content:center}.logo p{text-align:center}#menu{width:100%;max-width:420px;margin:0 auto}
+  #toast{top:calc(124px + var(--t))}
+}
+/* Phones on their side */
+@media(max-height:480px) and (min-width:561px){
+  #title{flex-direction:row;align-items:center;justify-content:space-between;gap:30px}.logo h1{font-size:min(20vw,38vh)}#menu{width:320px;gap:9px}.big{padding:5px 16px 7px;font-size:23px}.big small{font-size:15px}
+  #title::before{background:linear-gradient(90deg,rgba(255,254,250,.8),rgba(255,254,250,.35))}
+  #tray{width:max-content;max-width:100%;grid-template:"tabs blurb blurb" "cards tools fight"/auto auto auto;gap:0 10px;align-items:end}
+  #cards{padding:4px;gap:3px}#cards button{width:72px;height:76px;font-size:15px}#cards button img{height:42px}#cards em{font-size:14px}
+  #tabs button{min-height:34px;font-size:16px;padding:2px 10px}#blurb{font-size:15px;line-height:1.15;margin:0 0 6px;padding:3px 10px;max-width:46vw}#blurb b{font-size:17px}
+  #tools{grid-template-columns:44px 44px;gap:5px;margin:0}#tools .icon{width:44px;height:40px;min-height:0}#fight{height:86px;font-size:30px;padding:0 16px;margin:0 0 3px}
+  #over{padding:8px 18px 14px;bottom:10px}#over h2{font-size:38px}#facts{font-size:17px;margin:0 0 8px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
