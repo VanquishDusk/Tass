@@ -84,6 +84,12 @@ export class Effects {
     else if (e.t === 'die') { if (!e.fell) { this.splat(W.map, e.x + (R() - 0.5), e.z + (R() - 0.5), (1.1 + R() * 0.9) * e.s, c); this.puff(e.x, e.y, e.z, 4, 0.1 * e.s, c); } }
     else if (e.t === 'step') { if (e.s > 1.3) { this.puff(e.x, e.y, e.z, 5, 0.12 * e.s, dust); if (e.s > 2) this.shake = Math.min(1, this.shake + 0.07); } else if (R() < 0.12) this.puff(e.x, e.y, e.z, 1, 0.07, dust); }
     else if (e.t === 'thud') this.puff(e.x, e.y, e.z, 5, 0.13 * e.s, dust, 1.3);
+    else if (e.t === 'beat') { for (let i = 0; i < 3; i++) this.bit(e.x + (R() - 0.5) * 0.7, e.y + 0.5, e.z + (R() - 0.5) * 0.7, (R() - 0.5) * 1.4, 1.6 + R(), (R() - 0.5) * 1.4, 0.06, 0.6, SPARK, { g: -0.5, drag: 1.5 }); }
+    else if (e.t === 'slam') {
+      for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.28, v = e.r * (3.2 + R() * 1.4); this.bit(e.x, e.y + 0.12, e.z, Math.cos(a) * v, 0.6 + R() * 1.2, Math.sin(a) * v, 0.1 + R() * 0.1, 0.45 + R() * 0.2, dust, { g: 1, drag: 3.4, grow: 1 }); }
+      this.splat(W.map, e.x, e.z, 1.3, SOOT); this.shake = Math.min(1, this.shake + 0.3);
+    } else if (e.t === 'sketch') { for (let i = 0; i < 16; i++) { const a = i * 0.8, q = 0.35; this.bit(e.x + Math.cos(a) * q, e.y + i * 0.07, e.z + Math.sin(a) * q, 0, 0.3, 0, 0.045, 0.25 + i * 0.03, i % 3 ? INKY : c, { g: 0 }); } }
+    else if (e.t === 'drain') { for (let i = 0; i < 5; i++) { const f = i / 5; this.bit(e.fx + (e.x - e.fx) * f, e.fy + (e.y - e.fy) * f, e.fz + (e.z - e.fz) * f, (e.x - e.fx) * 1.5, 0.8, (e.z - e.fz) * 1.5, 0.045, 0.3, c, { g: 0 }); } }
     else if (e.t === 'plink') this.puff(e.x, e.y, e.z, e.kind === 'cannonball' ? 6 : 1, 0.08, dust);
     else if (e.t === 'fire' && (e.kind === 'ball' || e.kind === 'cannonball')) {
       const k = e.kind === 'ball' ? 1 : 2;
@@ -91,9 +97,9 @@ export class Effects {
       this.bit(e.x + e.dx * 0.2, e.y, e.z + e.dz * 0.2, 0, 0, 0, 0.22 * k, 0.07, FIRE, { g: 0 });
       if (k > 1) this.shake = Math.min(1, this.shake + 0.25);
     } else if (e.t === 'boom') {
-      for (let i = 0; i < 26; i++) { const a = R() * 6.28, v = 3 + R() * 8; this.bit(e.x, e.y + 0.3, e.z, Math.cos(a) * v, 2 + R() * 8, Math.sin(a) * v, 0.12 + R() * 0.24, 0.5 + R() * 0.7, R() < 0.35 ? FIRE : R() < 0.5 ? SPARK : SMOKE, { g: 3, drag: 3, grow: 0.8 }); }
+      for (let i = 0; i < 26; i++) { const a = R() * 6.28, v = 3 + R() * 8; this.bit(e.x, e.y + 0.3, e.z, Math.cos(a) * v, 2 + R() * 8, Math.sin(a) * v, 0.12 + R() * 0.24, 0.5 + R() * 0.7, e.party >= 0 ? (R() < 0.5 ? TEAM[e.party] : R() < 0.6 ? SPARK : WHITEHOT) : R() < 0.35 ? FIRE : R() < 0.5 ? SPARK : SMOKE, { g: 3, drag: 3, grow: 0.8 }); }
       this.bit(e.x, e.y + 0.4, e.z, 0, 0, 0, e.r * 0.4, 0.1, WHITEHOT, { g: 0 }); this.bit(e.x, e.y + 0.4, e.z, 0, 0, 0, e.r * 0.34, 0.2, FIRE, { g: 0, grow: 0.6 });
-      this.splat(W.map, e.x, e.z, e.r * 1.7, SOOT); this.word(e.x, e.y + 2.2, e.z, 1.7, 'BOOM'); this.shake = Math.min(1.2, this.shake + 0.55);
+      this.splat(W.map, e.x, e.z, e.r * (e.party >= 0 ? 0.9 : 1.7), SOOT); if (!(e.party >= 0)) this.word(e.x, e.y + 2.2, e.z, 1.7, 'BOOM'); this.shake = Math.min(1.2, this.shake + (e.party >= 0 ? 0.3 : 0.55));
     } else if (e.t === 'heal') {
       for (let i = 0; i < 12; i++) { const f = i / 12; this.bit(e.fx + (e.x - e.fx) * f, e.fy + (e.y - e.fy) * f + Math.sin(f * 3.14) * 0.5, e.fz + (e.z - e.fz) * f, 0, 0.6, 0, 0.045, 0.3 + f * 0.4, HEAL, { g: -1 }); }
       for (let i = 0; i < 7; i++) this.bit(e.x + (R() - 0.5) * 0.7, e.y - 0.6 + R() * 0.8, e.z + (R() - 0.5) * 0.7, 0, 1 + R(), 0, 0.06, 0.7, HEAL, { g: -1 });
@@ -104,7 +110,9 @@ export class Effects {
     this.shake = Math.max(0, this.shake - dt * 2.4); this.wordCd -= dt;
     // Swirl for travelling gusts
     for (const p of W.shots) if (p.kind === 'gust' && dt > 0) for (let i = 0; i < 3; i++) { const a = W.time * 16 + i * 2.1, r = p.S.radius * (0.35 + R() * 0.6), v = Math.hypot(p.vx, p.vz) || 1; this.bit(p.x - (p.vz / v) * Math.cos(a) * r, p.y + Math.sin(a) * r * 0.9, p.z + (p.vx / v) * Math.cos(a) * r, p.vx * 0.35, 0.5, p.vz * 0.35, 0.05 + R() * 0.09, 0.4, WIND, { g: -1, drag: 2, grow: 0.5 }); }
+      else if (p.kind === 'rocket' && dt > 0) { this.bit(p.x, p.y, p.z, -p.vx * 0.15, 0, -p.vz * 0.15, 0.07 + R() * 0.05, 0.35, R() < 0.5 ? SPARK : FIRE, { g: 1, drag: 3 }); }
       else if (p.kind === 'bomb' && R() < dt * 40) this.bit(p.x, p.y + 0.35, p.z, (R() - 0.5), 1 + R(), (R() - 0.5), 0.035, 0.25, FIRE, { g: 0 });
+    for (const u of W.units) if (u.haste > 0 && u.alive && R() < dt * 2.5) this.bit(W.x[u.b + 2], W.y[u.b + 2], W.z[u.b + 2], (R() - 0.5), 1.5, (R() - 0.5), 0.045, 0.4, SPARK, { g: 0 });
     const m = this.mesh; let n = 0;
     for (let i = this.bits.length - 1; i >= 0; i--) {
       const b = this.bits[i]; b.t += dt;
@@ -125,4 +133,4 @@ export class Effects {
   clear() { this.bits.length = 0; for (const s of this.splats) { s.count = 0; s.at = 0; } for (const w of this.words) { w.t = 1; w.s.visible = false; } this.shake = 0; }
 }
 const M = new T.Matrix4(), V = new T.Vector3(), S = new T.Vector3(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), N = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
-const SPARK = new T.Color('#ffd23f'), FIRE = new T.Color('#ff8a1f'), SMOKE = new T.Color('#e9e7ee'), WHITEHOT = new T.Color('#fff8d8'), SOOT = new T.Color('#3b3a4a'), HEAL = new T.Color('#41d67a'), WIND = new T.Color('#dff8fb');
+const SPARK = new T.Color('#ffd23f'), FIRE = new T.Color('#ff8a1f'), SMOKE = new T.Color('#e9e7ee'), WHITEHOT = new T.Color('#fff8d8'), SOOT = new T.Color('#3b3a4a'), INKY = new T.Color('#232949'), HEAL = new T.Color('#41d67a'), WIND = new T.Color('#dff8fb');

@@ -53,10 +53,16 @@ export class Sound {
         if (e.kind === 'arrow') { if (this.free('bow', 30)) { this.tone('triangle', 240 * r, 110, 0.2, 0.09); this.hiss('bandpass', 1800, 3600, 2, 0.1, 0.12); } }
         else if (e.kind === 'ball') { if (this.free('gun', 40)) { this.hiss('lowpass', 5200, 400, 0.5, 0.65, 0.2); this.tone('sine', 170, 45, 0.5, 0.16); } }
         else if (e.kind === 'cannonball') { this.hiss('lowpass', 2400, 120, 0.6, 0.8, 0.42); this.tone('sine', 120, 30, 0.8, 0.4); }
+        else if (e.kind === 'pea') { if (this.free('pea', 35)) this.tone('sine', 520 * r, 900 * r, 0.12, 0.05); }
+        else if (e.kind === 'rocket') { if (this.free('rocket', 60)) { this.tone('triangle', 500 * r, 1900 * r, 0.12, 0.5); this.hiss('bandpass', 1500, 3400, 1, 0.3, 0.4); } }
         else if (e.kind === 'gust') this.hiss('bandpass', 420, 1300, 1, 0.5, 0.75, 0, 0.12);
         else if (this.free('throw', 50)) this.hiss('bandpass', 1200, 2600, 2, 0.12, 0.1);
         break;
-      case 'boom': this.hiss('lowpass', 2600, 60, 0.5, 1, 0.75); this.tone('sine', 110, 24, 1, 0.6); break;
+      case 'boom': this.hiss('lowpass', 2600, 60, 0.5, 1, 0.75); this.tone('sine', 110, 24, 1, 0.6); if (e.party >= 0) for (let i = 0; i < 5; i++) this.hiss('highpass', 4200, 3000, 1, 0.16, 0.04, 0.12 + i * 0.07); break;
+      case 'slam': if (this.free('slam', 70)) { this.tone('sine', 95, 28, 0.8, 0.35); this.hiss('lowpass', 900, 90, 0.6, 0.5, 0.25); } break;
+      case 'beat': if (this.free('beat', 160)) { this.tone('sine', 170 * r, 70, 0.32, 0.14); this.hiss('bandpass', 1900, 1300, 1, 0.12, 0.06); this.tone('sine', 210 * r, 90, 0.22, 0.1, 0.15); } break;
+      case 'sketch': if (this.free('sketch', 90)) for (let i = 0; i < 3; i++) this.hiss('bandpass', 2600, 1600, 1.6, 0.2, 0.07, i * 0.09); break;
+      case 'drain': if (this.free('drain', 120)) this.tone('sine', 260, 520, 0.08, 0.16); break;
       case 'heal': if (this.free('heal', 80)) [660, 880, 1320].forEach((f, i) => this.tone('sine', f, f, 0.09, 0.16, i * 0.06)); break;
       case 'thud': if (this.free('thud', 50)) { this.tone('sine', 120, 40, 0.4 * Math.min(1.2, e.power), 0.14); this.hiss('lowpass', 700, 150, 0.6, 0.25, 0.1); } break;
       case 'step': if (e.s > 2 && this.free('stomp', 90)) this.tone('sine', 80, 32, 0.4, 0.16); break;

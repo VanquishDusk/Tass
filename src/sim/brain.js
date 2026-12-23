@@ -9,9 +9,11 @@ export function think(W, u, dt) {
   u.scan -= dt;
   const role = u.def.role;
   if (role === 'medic' && medic(W, u)) return;
+  if (role === 'drummer' && drummer(W, u)) return;
   if (!u.target || !u.target.alive || u.scan <= 0) { u.scan = 0.35 + W.rng() * 0.3; pick(W, u); }
   if (!u.target) { u.mx = u.mz = 0; return; }
   if (role === 'charge') charge(W, u, dt);
+  else if (role === 'scribbler' && scribble(W, u)) return;
   else engage(W, u, role === 'ranged');
 }
 
@@ -111,6 +113,34 @@ function charge(W, u, dt) {
   const direct = steer(W, u, X[o + HIP], Z[o + HIP], 1);
   u.wantYaw = direct ? Math.atan2(dx, dz) : Math.atan2(u.mx, u.mz);
   if (d < 1.5 + t.s * 0.5) u.overrun = 0.9 + W.rng() * 0.5;
+}
+
+const range = (W, u, o) => Math.hypot(W.x[o.b + HIP] - W.x[u.b + HIP], W.z[o.b + HIP] - W.z[u.b + HIP]);
+
+// Keeps step just behind the nearest friend who is doing some real fighting.
+function drummer(W, u) {
+  let pal = null, near = 1e9, foe = 1e9;
+  for (const o of W.units) {
+    if (!o.alive || o === u) continue;
+    const d = range(W, u, o);
+    if (o.team !== u.team) { if (d < foe) foe = d; } else if (o.def.role !== 'medic' && o.def.role !== 'drummer' && d < near) { near = d; pal = o; }
+  }
+  if (!pal || foe < 1.6) return false; // on their own, or cornered: use the sticks
+  const x = W.x[pal.b + HIP], z = W.z[pal.b + HIP];
+  if (near > 2.6) steer(W, u, x, z, 1); else { u.mx = u.mz = 0; }
+  u.wantYaw = Math.atan2(x - W.x[u.b + HIP], z - W.z[u.b + HIP]); u.pitch = 0;
+  if (near < u.def.beat) W.attack(u, 'drum');
+  return true;
+}
+
+// Stays well back and keeps drawing; only fights when somebody gets close.
+function scribble(W, u) {
+  const t = u.target, d = range(W, u, t), dx = W.x[t.b + HIP] - W.x[u.b + HIP], dz = W.z[t.b + HIP] - W.z[u.b + HIP];
+  if (d < 2.4) return false;
+  if (!W.canDraw(u)) { if (d < 6) { u.wantYaw = Math.atan2(dx, dz); u.mx = u.mz = 0; return true; } return false; }
+  u.wantYaw = Math.atan2(dx, dz); u.pitch = 0;
+  u.mx = u.mz = 0; W.attack(u);
+  return true;
 }
 
 function medic(W, u) {

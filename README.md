@@ -13,11 +13,11 @@ npm start        # then open http://localhost:8000
 Any static host works too, GitHub Pages included.
 
 - **Campaign**: 17 battles in two chapters, as Red on a limited supply of ink; spend less for more stars. Chapter 2 adds twists: second waves, a King to protect, holding out against the clock and restricted fighters
-- **Sandbox**: any army on either side, up to 120 each
+- **Sandbox**: any army on either side, up to 200 each
 - **Surprise battle**: two random armies, straight to the fight
 - **Take over any fighter** mid-battle and swing, shoot and jump yourself
 
-18 fighters, from Runts to a tree-swinging Giant, and 4 battlefields: an open notebook, a hilly meadow, two rulers over a long drop, and a frozen pond with no grip.
+28 fighters, from Runts to a tree-swinging Giant, a Drummer who speeds up nearby friends and a Scribbler who draws more Runts, and 4 battlefields: an open notebook, a hilly meadow, two rulers over a long drop, and a frozen pond with no grip.
 
 ## Controls
 
@@ -28,7 +28,7 @@ Any static host works too, GitHub Pages included.
 | Move the view | One finger | `WASD`, or drag outside the coloured areas |
 | Turn and tilt | Twist; two fingers up or down | Right-drag, or `Q` `E` `R` `F` |
 | Zoom | Pinch | Wheel, or `+` `-` |
-| Pick a fighter | Tap a card | `1`–`5`, `Tab` for the next group |
+| Pick a fighter | Tap a card | `1`–`8`, `Tab` for the next group |
 | Undo, brush size | Buttons | `Z`, `B` |
 | Fight, pause, slow motion | Buttons | `Enter`, `Space`, `T` |
 | Take over a fighter | Tap them in battle | Click them, or `C` |

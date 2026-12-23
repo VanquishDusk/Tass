@@ -8,14 +8,15 @@ import { UNITS } from './units.js';
 import { STANCES, ATTACKS } from './poses.js';
 import { think } from './brain.js';
 
-export const MAX_UNITS = 300;
-export const PER_SIDE = 120;
+export const PER_SIDE = 200;
+export const MAX_UNITS = 460; // with room for second waves and sketched helpers
 const G = 15;
 const CELL = 3, GRID = 48; // broadphase
 const RATE = 240;
 const BODY = [HEAD, NECK, HIP];
 const BODY_R = [0.22, 0.17, 0.18];
 const seg = [0, 0, 0];
+const STICKS = { arrow: true, star: true, plane: true };
 
 export class World {
   constructor(map, seed = 1) {
@@ -31,6 +32,7 @@ export class World {
     this.fought = 0; // seconds since the fight began
     this.orders = null; // special rules, see levels.js
     this.lastHurt = 0;
+    this.sketches = [];
     this.shots = [];
     this.stuck = [];
     this.loose = [];
@@ -61,7 +63,7 @@ export class World {
       stand: STAND * s, bob: 0, crouch: 1, still: 0, flash: 0, fallCd: 0,
       cd: 0.3 + this.rng() * 0.6, atk: null, hits: new Map(), combo: 0,
       target: null, scan: this.rng() * 0.4, chasers: 0, heat: 0, overrun: 0, strafe: this.rng() < 0.5 ? -1 : 1,
-      player: false, look: null, stuckN: 0, kills: 0, dealt: 0, cheer: 0,
+      haste: 0, hang: 0, slip: false, beatT: this.rng(), parent: null, player: false, look: null, stuckN: 0, kills: 0, dealt: 0, cheer: 0,
       phase: this.rng() * 6.28, seed: this.rng(),
       feet: [this.foot(x, z, yaw, -1, s), this.foot(x, z, yaw, 1, s)],
       len: LENGTHS.map((l) => l * s).concat([w.len * s, dual ? w.len * s : 0]),
@@ -130,6 +132,8 @@ export class World {
     for (let i = 0; i < n; i++) this.substep(h, i);
     this.stepShots(dt);
     this.stepLoose(dt);
+    for (const u of this.sketches) this.sketch(u);
+    this.sketches.length = 0;
     if (this.fighting && this.winner < 0) {
       this.fought += dt;
       const o = this.orders, late = o && o.wave;
@@ -217,13 +221,19 @@ export class World {
     u.over = hy - u.ground;
     u.air = Math.max(0, u.air - dt);
     u.fallCd = Math.max(0, u.fallCd - dt);
-    u.cd -= dt;
+    u.haste = Math.max(0, u.haste - dt);
+    u.run = u.haste > 0 ? 1.25 : 1;
+    u.cd -= dt * (u.haste > 0 ? 1.4 : 1);
+    if (def.beat && this.fighting && u.muscle > 0.5) this.drum(u, dt);
     u.heat = Math.max(0, u.heat - dt);
     u.stun = Math.max(0, u.stun - dt * 1.9);
     let want = 1 - Math.min(0.8, u.stun);
     if (u.limp > 0) { u.limp -= dt; want = 0.02; }
     u.muscle += (want - u.muscle) * (1 - Math.exp(-dt * (want < u.muscle ? 30 : 4.2 / Math.sqrt(s))));
     u.grounded = u.air <= 0 && u.over < u.stand * 1.22 && u.over > -0.4;
+    // Hanging off an edge by a spear is only funny for so long.
+    u.hang = u.ground < this.map.killY && Math.abs(this.vy[b + HIP]) < 1.5 ? u.hang + dt : 0;
+    if (u.hang > 2) u.slip = true;
     const m = u.muscle;
     if (m < 0.3 && u.atk) u.atk = null;
 
@@ -241,6 +251,7 @@ export class World {
     const A = u.atk;
     if (A) {
       A.p += (dt / A.a.dur) * (A.rate || 1);
+      if (A.a.burst) { const [p, q, n] = A.a.burst; while (A.n < n && A.p >= p + ((q - p) * A.n) / n) { A.n++; this.fire(u); } }
       if (A.a.fire !== undefined && !A.fired && A.p >= A.a.fire) { A.fired = true; this.fire(u); }
       if (A.p >= 1 || !u.alive) { u.atk = null; }
       else {
@@ -480,7 +491,7 @@ export class World {
       }
       if (Math.abs(X[i]) > lim[0]) X[i] = Math.sign(X[i]) * lim[0];
       if (Math.abs(Z[i]) > lim[1]) Z[i] = Math.sign(Z[i]) * lim[1];
-      let g = map.height(X[i], Z[i]);
+      let g = u.slip ? floor : map.height(X[i], Z[i]);
       if (g < floor) g = floor;
       const pen = g + r - Y[i];
       if (pen > 0) {
@@ -564,6 +575,7 @@ export class World {
       this.emit({ t: 'block', x: px, y: py, z: pz, power: clamp(knock / 6, 0.2, 1) });
     } else this.emit({ t: 'hit', x: px, y: py, z: pz, dx, dy, dz, power: clamp(dmg / 45 + knock / 14, 0.15, 2), team: o.team, kind, head: H[3] > 1, s: o.s });
     this.shove(o, i, j, g, dx, dy, dz, knock);
+    if (by && by.def.daze && kind === by.def.weapon.gear && dmg > 8 && !(sh && facing > sh.arc)) { const d = by.def.daze / o.def.poise; if (d > 0.45) o.limp = Math.max(o.limp, d); }
     this.hurt(o, dmg * (1 - o.def.armor), by, dx * knock, dy * knock, dz * knock);
   }
 
@@ -586,8 +598,14 @@ export class World {
     const d = Math.min(dmg, o.hp);
     o.hp -= dmg; o.flash = clamp(d / (o.maxHp * 0.12), 0.3, 1); o.heat = 1.2;
     this.lastHurt = this.time;
-    if (by && by !== o) { o.lastBy = by; if (by.team !== o.team) by.dealt += d; }
+    if (by && by !== o) { o.lastBy = by; if (by.team !== o.team) { by.dealt += d; if (by.def.leech && by.alive) this.drain(by, o, d * by.def.leech); } }
     if (o.hp <= 0) this.kill(o, by, ix, iy, iz);
+  }
+
+  drain(u, o, amount) {
+    if (u.hp >= u.maxHp) return;
+    u.hp = Math.min(u.maxHp, u.hp + amount);
+    this.emit({ t: 'drain', x: this.x[u.b + HEAD], y: this.y[u.b + HEAD], z: this.z[u.b + HEAD], fx: this.x[o.b + NECK], fy: this.y[o.b + NECK], fz: this.z[o.b + NECK], team: o.team });
   }
 
   kill(o, by, ix, iy, iz) {
@@ -626,24 +644,70 @@ export class World {
     for (let i = 0; i < N; i++) { this.vx[u.b + i] += dx * f; this.vz[u.b + i] += dz * f; }
   }
 
-  attack(u) {
+  // ---------------------------------------------------------------- tricks
+  // The drummer's beat: friends in earshot speed up until it fades.
+  drum(u, dt) {
+    u.beatT -= dt;
+    if (u.beatT > 0) return;
+    u.beatT = 0.6;
+    const x = this.x[u.b + HIP], z = this.z[u.b + HIP];
+    let heard = 0;
+    for (const o of this.around(x, z, u.def.beat)) if (o.alive && o.team === u.team && !o.def.beat) { o.haste = 0.9; heard++; }
+    if (heard) this.emit({ t: 'beat', x, y: this.y[u.b + NECK], z, s: u.s });
+  }
+
+  // The hammer meets the floor, and the floor passes it on.
+  slam(u) {
+    const S = u.def.slam, x = this.x[u.b + TIP_R], z = this.z[u.b + TIP_R], y = Math.max(this.map.floor, this.map.height(x, z));
+    if (y < this.map.killY) return;
+    this.emit({ t: 'slam', x, y, z, r: S.r });
+    for (const o of this.around(x, z, S.r + 0.6)) {
+      if (o.team === u.team || !o.alive || Math.abs(this.y[o.b + HIP] - y) > 1.6 * o.s) continue;
+      const dx = this.x[o.b + HIP] - x, dz = this.z[o.b + HIP] - z, d = Math.hypot(dx, dz) || 0.1, f = clamp(1.2 - d / S.r, 0.25, 1);
+      this.land(u, o, HITBOXES[1], o.b + NECK, o.b + HIP, 1, this.x[o.b + HIP], y + 0.2, this.z[o.b + HIP], (dx / d) * 0.6, 0.8, (dz / d) * 0.6, S.dmg * f, S.knock * f, 'slam');
+    }
+  }
+
+  canDraw(u) {
+    const D = u.def.draws;
+    return !!D && this.units.reduce((n, o) => n + (o.alive && o.parent === u ? 1 : 0), 0) < D.most;
+  }
+
+  // Draws a helper in front of the scribbler, if there is paper to draw on.
+  sketch(u) {
+    if (!u.alive || !this.canDraw(u)) return;
+    if (!this.free.length) { const old = this.units.find((o) => o.parent && o.asleep); if (!old) return; this.remove(old); }
+    const { map } = this, hx = this.x[u.b + HIP], hz = this.z[u.b + HIP];
+    for (const a of [0, 0.7, -0.7, 1.5, -1.5, 3]) {
+      const x = hx + Math.sin(u.yaw + a) * 1.3, z = hz + Math.cos(u.yaw + a) * 1.3;
+      if (Math.abs(x) > map.limit[0] - 1 || Math.abs(z) > map.limit[1] - 1 || map.height(x, z) < map.killY || this.inSolid(x, map.height(x, z) + 0.3, z)) continue;
+      const o = this.spawn(u.def.draws.type, u.team, x, z);
+      if (o) { o.parent = u; o.yaw = o.wantYaw = u.yaw; this.emit({ t: 'sketch', x, y: o.ground, z, team: u.team, s: o.s }); }
+      return;
+    }
+  }
+
+  attack(u, move) {
     if (u.atk || u.cd > 0 || u.muscle < 0.6 || !u.alive) return false;
     const w = u.def.weapon;
     if (!w.attacks.length) return false;
-    const name = w.attacks[u.combo++ % w.attacks.length], a = ATTACKS[name];
-    u.atk = { a, name, p: 0, fired: false, flip: !!a.left };
-    u.cd = w.cool * (0.9 + this.rng() * 0.25);
+    if (!move && u.def.draws && this.canDraw(u)) move = 'sketch';
+    const name = move || w.attacks[u.combo++ % w.attacks.length], a = ATTACKS[name];
+    u.atk = { a, name, p: 0, n: 0, fired: false, flip: !!a.left };
+    u.cd = (move === 'sketch' ? 2.6 : move === 'drum' ? 0.62 : w.cool) * (0.9 + this.rng() * 0.25);
     u.hits.clear();
     if (a.lunge) {
       const f = a.lunge * 0.42 * Math.sqrt(u.s) * u.grip;
       this.vx[u.b + HIP] += Math.sin(u.yaw) * f; this.vz[u.b + HIP] += Math.cos(u.yaw) * f;
     }
-    this.emit({ t: 'swing', x: this.x[u.b + NECK], y: this.y[u.b + NECK], z: this.z[u.b + NECK], s: u.s, heavy: w.knock > 6, shot: !!u.def.shot });
+    if (a.hit) this.emit({ t: 'swing', x: this.x[u.b + NECK], y: this.y[u.b + NECK], z: this.z[u.b + NECK], s: u.s, heavy: w.knock > 6, shot: !!u.def.shot });
     return true;
   }
 
   // ------------------------------------------------------------- projectiles
   fire(u) {
+    if (u.def.slam) return this.slam(u);
+    if (u.def.draws) return void this.sketches.push(u);
     const S = u.def.shot;
     if (!S) return;
     const { x: X, y: Y, z: Z, rng } = this, b = u.b, at = u.def.weapon.len && S.kind !== 'gust' ? TIP_R : HAND_R;
@@ -669,7 +733,7 @@ export class World {
     for (let i = 0; i < n; i++) {
       const a = yaw + (i - (n - 1) / 2) * (S.fan || 0) + (rng() + rng() - 1) * S.spread * 1.6, p = pitch + (rng() + rng() - 1) * S.spread;
       const c = Math.cos(p) * S.speed;
-      this.shots.push({ S, kind: S.kind, by: u, team: u.team, x, y, z, vx: Math.sin(a) * c, vy: Math.sin(p) * S.speed, vz: Math.cos(a) * c, t: 0, done: false, hits: null, left: S.pierce || 1, rest: 0, spin: rng() * 6 });
+      this.shots.push({ S, kind: S.kind, by: u, team: u.team, x, y, z, vx: Math.sin(a) * c, vy: Math.sin(p) * S.speed, vz: Math.cos(a) * c, t: 0, done: false, hits: null, left: S.pierce || 1, rest: 0, spin: rng() * 6, aim: S.kind === 'rocket' ? u.target : null });
     }
     if (S.recoil) {
       const r = S.recoil / Math.pow(u.mass, 0.85), dx = -Math.sin(yaw), dz = -Math.cos(yaw);
@@ -688,6 +752,17 @@ export class World {
       if (p.kind === 'bomb') { this.rollBomb(p, dt); continue; }
       const ox = p.x, oy = p.y, oz = p.z;
       p.vy -= S.gravity * dt;
+      // Paper planes wander; party rockets corkscrew and pick up speed.
+      if (p.kind === 'plane' || p.kind === 'rocket') {
+        let a = Math.sin(p.t * 6 + p.spin) * dt * (p.kind === 'plane' ? 0.7 : 0.9);
+        if (p.aim && p.aim.alive) { // rockets bend towards their target
+          const tx = X[p.aim.b + NECK] - p.x, ty = Y[p.aim.b + NECK] - 0.2 - p.y, tz = Z[p.aim.b + NECK] - p.z, v = Math.hypot(p.vx, p.vz);
+          a += clamp(wrap(Math.atan2(tx, tz) - Math.atan2(p.vx, p.vz)), -1.3 * dt, 1.3 * dt);
+          p.vy += clamp((ty / Math.max(1, Math.hypot(tx, tz))) * v - p.vy, -9 * dt, 9 * dt);
+        }
+        const c = Math.cos(a), s = Math.sin(a), k = p.kind === 'rocket' ? 1 + dt * 0.7 : 1, vx = p.vx;
+        p.vx = (vx * c + p.vz * s) * k; p.vz = (p.vz * c - vx * s) * k; p.vy += Math.cos(p.t * 9 + p.spin) * dt * 2;
+      }
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       if (p.kind === 'gust') { this.blow(p); if (p.t > 1.15) p.done = true; continue; }
       const v = Math.hypot(p.vx, p.vy, p.vz), dx = p.vx / v, dy = p.vy / v, dz = p.vz / v;
@@ -708,12 +783,21 @@ export class World {
         const f = i / steps, x = ox + (p.x - ox) * f, y = oy + (p.y - oy) * f, z = oz + (p.z - oz) * f;
         if (y < Math.max(map.floor, map.height(x, z)) || this.inSolid(x, y, z)) wall = f;
       }
+      if (p.kind === 'rocket') {
+        const f = Math.min(best ? bf : 2, wall);
+        if (f <= 1 || p.t > 2.2) {
+          const q = Math.min(1, f); p.done = true;
+          this.explode(ox + (p.x - ox) * q, oy + (p.y - oy) * q, oz + (p.z - oz) * q, S.radius, S.dmg, S.knock, p.by, p.team);
+        }
+        continue;
+      }
+      if (best && bf <= wall && this.parried(p, best, dx, dz)) continue;
       if (best && bf <= wall) {
         const H = HITBOXES[bk], i = best.b + H[0], j = best.b + H[1];
         const x = ox + (p.x - ox) * bf, y = oy + (p.y - oy) * bf, z = oz + (p.z - oz) * bf;
         const sh = best.def.shield, blocked = sh && best.muscle > 0.5 && -(dx * Math.sin(best.yaw) + dz * Math.cos(best.yaw)) > sh.arc;
         this.land(p.by, best, H, i, j, bg, x, y, z, dx, dy + 0.12, dz, S.dmg * clamp(v / S.speed, 0.5, 1.2), S.knock, p.kind);
-        if (p.kind === 'arrow' || p.kind === 'star') {
+        if (STICKS[p.kind]) {
           if (blocked) p.done = true;
           else { this.stick(p, best, i, j, bg, x, y, z, dx, dy, dz); p.done = true; }
         } else if (--p.left <= 0) p.done = true;
@@ -723,7 +807,7 @@ export class World {
         if (p.kind === 'cannonball' && p.vy < 0 && Math.hypot(p.vx, p.vz) > 6 && !this.inSolid(p.x, p.y, p.z)) {
           p.y = map.height(p.x, p.z) + 0.24; p.vy = Math.abs(p.vy) * 0.4; p.vx *= 0.75; p.vz *= 0.75;
         } else {
-          if (p.kind === 'arrow' || p.kind === 'star') this.stick(p, null, 0, 0, 0, p.x, p.y, p.z, dx, dy, dz);
+          if (STICKS[p.kind]) this.stick(p, null, 0, 0, 0, p.x, p.y, p.z, dx, dy, dz);
           p.done = true;
         }
         this.emit({ t: 'plink', x: p.x, y: p.y, z: p.z, kind: p.kind });
@@ -731,6 +815,20 @@ export class World {
       if (p.t > 6 || p.y < map.floor) p.done = true;
     }
     for (let i = shots.length - 1; i >= 0; i--) if (shots[i].done) { shots[i] = shots[shots.length - 1]; shots.pop(); }
+  }
+
+  // A samurai facing the shot may send it back to whoever fired it.
+  parried(p, o, dx, dz) {
+    if (!o.def.parry || o.muscle < 0.6 || p.kind === 'cannonball' || -(dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) < 0.2 || this.rng() > o.def.parry) return false;
+    const { S, by } = p, x = this.x[o.b + HAND_R], y = this.y[o.b + NECK], z = this.z[o.b + HAND_R];
+    const tx = this.x[by.b + NECK] - x, tz = this.z[by.b + NECK] - z, d = Math.hypot(tx, tz) || 1, v = S.speed * 0.9, wide = (this.rng() - 0.5) * 0.12;
+    p.x = x + (tx / d) * 0.4; p.y = y; p.z = z + (tz / d) * 0.4;
+    p.vx = (tx / d + (tz / d) * wide) * v; p.vz = (tz / d - (tx / d) * wide) * v;
+    p.vy = ((this.y[by.b + NECK] - 0.15 - y) / d) * v + (S.gravity * d) / v / 2;
+    p.team = o.team; p.by = o; p.t = 0; p.hits = null;
+    if (!o.atk) this.attack(o, 'slash');
+    this.emit({ t: 'block', x, y, z, power: 0.8 });
+    return true;
   }
 
   inSolid(x, y, z) {
@@ -779,8 +877,8 @@ export class World {
     if (p.t >= p.S.fuse || p.y < map.killY) { p.done = true; this.explode(p.x, p.y, p.z, p.S.radius, p.S.dmg, p.S.knock, p.by); }
   }
 
-  explode(x, y, z, R, dmg, knock, by) {
-    this.emit({ t: 'boom', x, y, z, r: R });
+  explode(x, y, z, R, dmg, knock, by, party) {
+    this.emit({ t: 'boom', x, y, z, r: R, party });
     for (const o of this.units) {
       const b = o.b, dx = this.x[b + HIP] - x, dy = this.y[b + HIP] - y, dz = this.z[b + HIP] - z;
       const d = Math.hypot(dx, dy, dz) - 0.3 * o.s;

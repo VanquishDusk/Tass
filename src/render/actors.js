@@ -9,13 +9,14 @@ export const TEAM = [new T.Color('#e8332a'), new T.Color('#1f63ea')];
 const FADED = [new T.Color('#b4625c'), new T.Color('#6479b4')];
 const DARK = new T.Color('#12162e'), WHITE = new T.Color('#ffffff'), CREAM = new T.Color('#fff7e0');
 const col = new T.Color();
+const MANY = { arrow: true, star: true, plane: true, pea: true };
 
 const LIMBS = [[NECK, HIP, 0.078], [NECK, ELB_L, 0.052], [ELB_L, HAND_L, 0.05], [NECK, ELB_R, 0.052], [ELB_R, HAND_R, 0.05],
   [HIP, KNEE_L, 0.062], [KNEE_L, FOOT_L, 0.056], [HIP, KNEE_R, 0.062], [KNEE_R, FOOT_R, 0.056], [HEAD, NECK, 0.05]];
 const KNOBS = [[NECK, 0.082], [HIP, 0.082], [ELB_L, 0.053], [ELB_R, 0.053], [KNEE_L, 0.063], [KNEE_R, 0.063], [HAND_L, 0.075], [HAND_R, 0.075], [FOOT_L, 0.07], [FOOT_R, 0.07]];
 
 export class Actors {
-  constructor(scene, units = 260, outlines = true) {
+  constructor(scene, units = 460, outlines = true) {
     this.scene = scene; this.units = units; this.sets = {};
     this.ink = inkMaterial(false); this.teamInk = inkMaterial(true);
     this.gearMat = gearMaterial();
@@ -47,7 +48,7 @@ export class Actors {
 
   gear(id) {
     if (this.sets[id]) return this.sets[id];
-    const many = id === 'arrow' || id === 'star' ? 420 : this.units * (id === 'axe' || id === 'glove' ? 2 : 1) + 40;
+    const many = MANY[id] ? 520 : this.units * (id === 'axe' || id === 'glove' || id === 'drumstick' ? 2 : 1) + 40;
     return (this.sets[id] = this.make(gear(id), this.gearMat, many, this.ink));
   }
 
@@ -160,6 +161,7 @@ export class Actors {
     // Torso frame for plate and shields
     const sy = Math.sin(u.yaw), cy = Math.cos(u.yaw), bx = X[b + NECK] - X[b + HIP], by = Y[b + NECK] - Y[b + HIP], bz = Z[b + NECK] - Z[b + HIP], bl = Math.hypot(bx, by, bz) || 1;
     if (def.plate) this.place('plate', X[b + HIP], Y[b + HIP], Z[b + HIP], bx / bl, by / bl, bz / bl, sy, 0, cy, s, team);
+    if (def.wear) this.place(def.wear, X[b + HIP], Y[b + HIP], Z[b + HIP], bx / bl, by / bl, bz / bl, sy, 0, cy, s, team);
     if (def.gloves) for (const [h, e] of [[HAND_L, ELB_L], [HAND_R, ELB_R]]) {
       const l = 0.33 * s; this.place('glove', X[b + h], Y[b + h], Z[b + h], (X[b + h] - X[b + e]) / l, (Y[b + h] - Y[b + e]) / l, (Z[b + h] - Z[b + e]) / l, sy, 0, cy, s, WHITE.clone().lerp(team, 0.45));
     }
@@ -188,7 +190,7 @@ export class Actors {
     const rx = -cy, rz = sy; // right-hand side
     let fx = dy * rz, fy = dz * rx - dx * rz, fz = -dy * rx; // d x r
     if (Math.hypot(fx, fy, fz) < 0.35) { fx = sy; fy = 0; fz = cy; } else { fx = -fx; fy = -fy; fz = -fz; }
-    if (id === 'musket') { fx = 0; fy = 1; fz = 0; }
+    if (id === 'musket' || id === 'peagun') { fx = 0; fy = 1; fz = 0; }
     this.place(id, X[h], Y[h], Z[h], dx, dy, dz, fx, fy, fz, s, team);
   }
 
@@ -210,6 +212,9 @@ export class Actors {
       else if (p.kind === 'star') { const a = p.t * 30; this.place('star', p.x, p.y, p.z, dx * Math.cos(a), Math.sin(a), dz * Math.cos(a), dz, 0, -dx, 1, c); }
       else if (p.kind === 'bomb') this.place('bomb', p.x, p.y, p.z, dx * Math.sin(p.spin), Math.cos(p.spin), dz * Math.sin(p.spin), dz, 0, -dx, 1, c);
       else if (p.kind === 'ball') { this.place('ball', p.x, p.y, p.z, dx, dy, dz, 0, 1, 0, 1, c); this.stick(p.x - dx * Math.min(3, v * p.t), p.y - dy * Math.min(3, v * p.t), p.z - dz * Math.min(3, v * p.t), p.x, p.y, p.z, 0.02, CREAM); }
+      else if (p.kind === 'plane') { const a = Math.sin(p.t * 6 + p.spin) * 0.6; this.place('plane', p.x, p.y, p.z, dx, dy, dz, dz * a, 1, -dx * a, 1.25, c); }
+      else if (p.kind === 'pea') this.place('pea', p.x, p.y, p.z, 0, 1, 0, dx, 0, dz, 1, c);
+      else if (p.kind === 'rocket') this.place('rocket', p.x, p.y, p.z, dx, dy, dz, Math.cos(p.t * 9), 0.3, Math.sin(p.t * 9), 1.15, c);
       else if (p.kind === 'cannonball') this.place('cannonball', p.x, p.y, p.z, 0, 1, 0, dx, 0, dz, 1, c);
     }
     const { x: X, y: Y, z: Z } = W;

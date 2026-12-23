@@ -1,5 +1,9 @@
 // Every fighter. dmg is what a clean hit does; knock is the shove, in metres
 // per second, that it would give a normal-sized stickman.
+// Some have a trick, handled in world.js:
+//   daze: seconds a clean hit leaves somebody limp     leech: share of damage kept as health
+//   parry: chance to bat a shot straight back          slam: { r, dmg, knock } shockwave
+//   beat: friends this close move and hit faster       draws: { type, most } sketches helpers
 const weapon = (gear, len, mass, dmg, knock, attacks, cool, extra) =>
   ({ gear, len, mass, dmg, knock, attacks, cool, snap: 1, ...extra });
 
@@ -23,6 +27,12 @@ const list = [
   { id: 'spearman', group: 'rabble', name: 'Spearman', cost: 120, hp: 88, speed: 3.3,
     stance: 'spear', weapon: weapon('spear', 1.35, 0.07, 35, 3, ['thrust'], 1.1), hat: 'straw',
     blurb: 'Out-reaches everyone. Hates being hugged.' },
+  { id: 'cook', group: 'rabble', name: 'Cook', cost: 130, hp: 110, speed: 3.3, daze: 1,
+    stance: 'pan', weapon: weapon('pan', 0.56, 0.12, 20, 4.4, ['slash', 'chop'], 1.2, { snap: 0.88, radius: 0.1 }), hat: 'toque',
+    blurb: 'One clang of the pan and you are out cold for a moment.' },
+  { id: 'drummer', group: 'rabble', name: 'Drummer', cost: 160, hp: 95, speed: 3.6, role: 'drummer', beat: 6,
+    stance: 'drum', weapon: weapon('drumstick', 0.34, 0.03, 10, 1.8, ['flurry'], 0.9), dual: true, wear: 'drum', hat: 'shako',
+    blurb: 'Friends who can hear the beat run and swing faster.' },
 
   { id: 'swordsman', group: 'steel', name: 'Swordsman', cost: 220, hp: 125, speed: 3.4, armor: 0.12,
     stance: 'shield', weapon: weapon('sword', 0.82, 0.08, 34, 2.8, ['slash', 'chop'], 0.95), shield: { gear: 'round', arc: 0.35, soak: 0.7 }, hat: 'nasal',
@@ -36,6 +46,12 @@ const list = [
   { id: 'knight', group: 'steel', name: 'Knight', cost: 480, hp: 300, mass: 2, speed: 2.7, armor: 0.32, poise: 2,
     stance: 'two', weapon: weapon('greatsword', 1.22, 0.16, 58, 6.5, ['cleave'], 1.35, { snap: 0.8 }), hat: 'helm', plate: true,
     blurb: 'Slow, shiny, and swings through a whole crowd.' },
+  { id: 'samurai', group: 'steel', name: 'Samurai', cost: 390, hp: 175, speed: 4.1, armor: 0.18, poise: 1.4, parry: 0.8,
+    stance: 'two', weapon: weapon('katana', 0.98, 0.07, 42, 3.4, ['slash', 'cleave'], 0.8), hat: 'kabuto',
+    blurb: 'Bats arrows, stars and bullets back where they came from.' },
+  { id: 'hammerer', group: 'steel', name: 'Hammerer', cost: 440, hp: 215, mass: 1.7, speed: 2.8, armor: 0.12, poise: 2, slam: { r: 2.7, dmg: 30, knock: 6.5 },
+    stance: 'two', weapon: weapon('hammer', 1.02, 0.2, 46, 6, ['slam'], 1.7, { snap: 0.78, radius: 0.12 }), hat: 'hardhat',
+    blurb: 'Hits the ground so hard that everyone nearby falls over.' },
 
   { id: 'archer', group: 'ranged', name: 'Archer', cost: 140, hp: 65, speed: 3.4,
     stance: 'bow', weapon: weapon(null, 0, 0, 10, 2, ['draw'], 1.9), bow: true, hat: 'feather',
@@ -57,6 +73,18 @@ const list = [
     stance: 'cannon', weapon: weapon('cannon', 0.85, 0.2, 10, 2, ['aim'], 4.2), hat: 'bicorne',
     shot: { kind: 'cannonball', speed: 27, range: 24, dmg: 85, knock: 13, spread: 0.02, gravity: 9, recoil: 9, pierce: 5 },
     blurb: 'Carries a ship’s cannon by hand. Falls over every shot.' },
+  { id: 'pilot', group: 'ranged', name: 'Paper pilot', cost: 90, hp: 60, speed: 3.6,
+    stance: 'throw', weapon: weapon(null, 0, 0, 9, 1.8, ['flick'], 1.5), holds: 'plane', hat: 'paper',
+    shot: { kind: 'plane', speed: 12, range: 17, dmg: 19, knock: 1.4, spread: 0.05, gravity: 1.4 },
+    blurb: 'Folds very sharp planes. They never quite fly straight.' },
+  { id: 'peagunner', group: 'ranged', name: 'Pea gunner', cost: 360, hp: 100, speed: 2.8,
+    stance: 'gun', weapon: weapon('peagun', 0.8, 0.1, 10, 2, ['spray'], 2.2), hat: 'tin',
+    shot: { kind: 'pea', speed: 27, range: 15, dmg: 8, knock: 1.3, spread: 0.07, gravity: 6 },
+    blurb: 'Fourteen peas a burst. Eat your greens.' },
+  { id: 'rocketeer', group: 'ranged', name: 'Rocketeer', cost: 420, hp: 90, speed: 2.9,
+    stance: 'cannon', weapon: weapon('launcher', 0.7, 0.14, 10, 2, ['aim'], 3.6), hat: 'party',
+    shot: { kind: 'rocket', speed: 15, range: 21, dmg: 50, knock: 8.5, spread: 0.045, gravity: 0, radius: 2.4, recoil: 3 },
+    blurb: 'Fires party rockets. Not a safe party.' },
 
   { id: 'medic', group: 'odd', name: 'Medic', cost: 180, hp: 100, speed: 3.6, role: 'medic',
     stance: 'staff', weapon: weapon('healstaff', 0.6, 0.05, 11, 2.4, ['chop'], 1.2), hat: 'nurse', heal: 30,
@@ -74,6 +102,15 @@ const list = [
   { id: 'king', group: 'odd', name: 'King', cost: 1850, hp: 1050, size: 1.6, mass: 5, speed: 3.5, armor: 0.3, poise: 3.5, leap: true,
     stance: 'two', weapon: weapon('kingsword', 1.3, 0.14, 88, 9, ['cleave', 'cleave', 'chop'], 1.05, { snap: 0.9 }), hat: 'crown', plate: true,
     blurb: 'Wears the crown. Wins the argument.' },
+  { id: 'vampire', group: 'odd', name: 'Vampire', cost: 300, hp: 195, speed: 5, poise: 1.3, leap: true, leech: 0.65,
+    stance: 'fists', weapon: weapon(null, 0, 0, 30, 2.6, ['jab', 'hook'], 0.5), wear: 'cape', hat: 'fangs',
+    blurb: 'Gets healthier with every hit. You do not.' },
+  { id: 'sumo', group: 'odd', name: 'Sumo', cost: 460, hp: 500, size: 1.3, mass: 5, speed: 3.2, poise: 3.2,
+    stance: 'fists', weapon: weapon(null, 0, 0, 30, 11, ['push'], 0.95), wear: 'belly', hat: 'topknot',
+    blurb: 'Pushes people off things. Will not be pushed.' },
+  { id: 'scribbler', group: 'odd', name: 'Scribbler', cost: 340, hp: 120, speed: 3, role: 'scribbler', draws: { type: 'runt', most: 5 },
+    stance: 'spear', weapon: weapon('pencil', 1.1, 0.08, 24, 3, ['thrust'], 1.3), hat: 'beret',
+    blurb: 'Draws more Runts with a giant pencil.' },
 ];
 
 export const UNITS = {};

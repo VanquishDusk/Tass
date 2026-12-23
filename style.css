@@ -57,15 +57,16 @@ body[data-mode=battle] .side span,body[data-mode=over] .side span,body[data-mode
 body[data-mode=over] #top .left #maps,body[data-mode=battle] #maps,body.level #maps{pointer-events:none}
 
 /* Fighter tray */
-#tray{position:fixed;left:0;right:0;bottom:0;margin:auto;width:max-content;max-width:100%;display:grid;grid-template:"blurb blurb blurb" "tabs tabs fight" "cards tools fight" / auto auto auto;gap:0 14px;align-items:end;padding:0 calc(14px + var(--r)) calc(12px + var(--b)) calc(14px + var(--l));pointer-events:none}
+#tray{position:fixed;left:0;right:0;bottom:0;margin:auto;width:max-content;max-width:100%;display:grid;grid-template:"blurb blurb blurb" "tabs tabs fight" "cards tools fight" / minmax(0,auto) auto auto;gap:0 14px;align-items:end;padding:0 calc(14px + var(--r)) calc(12px + var(--b)) calc(14px + var(--l));pointer-events:none}
 #tray button{pointer-events:auto}
 #blurb{grid-area:blurb;justify-self:start;background:var(--ink);color:#fff;padding:4px 13px 5px;border-radius:var(--wob);margin-bottom:9px;font-size:17px;line-height:1.25}
 #blurb b{font-size:20px;margin-right:6px}
 #tabs{grid-area:tabs;display:flex;gap:4px;padding-left:12px}
 #tabs button{border-radius:12px 14px 0 0;box-shadow:none;border-bottom:0;min-height:38px;padding:3px 15px 4px;font-size:18px;background:#dbe5f5;transform:none}
 #tabs button[aria-selected=true]{background:var(--paper);position:relative;z-index:1;margin-bottom:-2.5px;padding-bottom:7px}
-#cards{grid-area:cards;display:flex;gap:7px;padding:9px;background:var(--paper);background-image:repeating-linear-gradient(transparent 0 20px,#d6e5f7 20px 21.5px);border:2.5px solid var(--ink);border-radius:var(--wob);box-shadow:0 3px 0 var(--ink);pointer-events:auto}
-#cards button{width:104px;height:118px;min-height:0;padding:0 2px 5px;display:grid;grid-template-rows:1fr auto auto;justify-items:center;border-color:transparent;box-shadow:none;border-radius:11px 13px 12px 14px;background:none;font-size:18px;overflow:hidden;position:relative}
+#cards{grid-area:cards;display:flex;justify-content:safe center;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;gap:7px;padding:9px;background:var(--paper);background-image:repeating-linear-gradient(transparent 0 20px,#d6e5f7 20px 21.5px);border:2.5px solid var(--ink);border-radius:var(--wob);box-shadow:0 3px 0 var(--ink);pointer-events:auto}
+#cards::-webkit-scrollbar{display:none}
+#cards button{flex:none;touch-action:pan-x;width:104px;height:118px;min-height:0;padding:0 2px 5px;display:grid;grid-template-rows:1fr auto auto;justify-items:center;border-color:transparent;box-shadow:none;border-radius:11px 13px 12px 14px;background:none;font-size:18px;overflow:hidden;position:relative}
 #cards button:active{transform:scale(.96)}
 #cards button img{width:100%;height:80px;object-fit:contain;mix-blend-mode:multiply;pointer-events:none}
 #cards button[aria-pressed=true]{background:var(--yellow);border-color:var(--ink);color:var(--ink)}
@@ -141,7 +142,7 @@ body.orders #toast{top:calc(112px + var(--t))}
 /* Narrow: tray becomes a full-width sheet */
 @media(max-width:860px){
   #tray{width:100%;grid-template:"blurb blurb" "tools fight" "tabs tabs" "cards cards"/minmax(0,1fr) auto;gap:0 10px;padding:0 calc(8px + var(--r)) calc(8px + var(--b)) calc(8px + var(--l))}
-  #cards{justify-content:center;gap:4px;padding:6px 5px}#cards button{width:min(104px,20%);height:102px;font-size:clamp(14px,4vw,18px)}#cards button img{height:64px}
+  #cards{gap:4px;padding:6px 5px}#cards button{width:min(104px,18.4%);height:102px;font-size:clamp(14px,4vw,18px)}#cards button img{height:64px}
   #tabs{padding-left:8px}#tabs button{flex:0 1 auto;padding:3px 11px 4px}
   #tools{grid-template-columns:repeat(4,46px);gap:8px;margin-bottom:12px;align-self:end;padding:0}#fight{height:54px;font-size:32px;padding:0 24px;margin-bottom:12px}
   #blurb{font-size:16px;margin-bottom:10px}
@@ -163,7 +164,7 @@ body.orders #toast{top:calc(112px + var(--t))}
 @media(max-height:480px) and (min-width:561px){
   #title{flex-direction:row;align-items:center;justify-content:space-between;gap:30px}.logo h1{font-size:min(20vw,38vh)}#menu{width:320px;gap:9px}.big{padding:5px 16px 7px;font-size:23px}.big small{font-size:15px}
   #title::before{background:linear-gradient(90deg,rgba(255,254,250,.8),rgba(255,254,250,.35))}
-  #tray{width:max-content;max-width:100%;grid-template:"tabs blurb blurb" "cards tools fight"/auto auto auto;gap:0 10px;align-items:end}
+  #tray{width:max-content;max-width:100%;grid-template:"tabs blurb blurb" "cards tools fight"/minmax(0,auto) auto auto;gap:0 10px;align-items:end}
   #cards{padding:4px;gap:3px}#cards button{width:72px;height:76px;font-size:15px}#cards button img{height:42px}#cards em{font-size:14px}
   #tabs button{min-height:34px;font-size:16px;padding:2px 10px}#blurb{font-size:15px;line-height:1.15;margin:0 0 6px;padding:3px 10px;max-width:46vw}#blurb b{font-size:17px}
   #tools{grid-template-columns:44px 44px;gap:5px;margin:0}#tools .icon{width:44px;height:40px;min-height:0}#fight{height:86px;font-size:30px;padding:0 16px;margin:0 0 3px}

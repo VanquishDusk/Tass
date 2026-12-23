@@ -55,14 +55,16 @@ export const guardSpot = (level, map) => (level.guard ? [{ t: level.guard, team:
 export const starsFor = (level, spent) => (spent <= level.ink * 0.7 ? 3 : spent <= level.ink * 0.88 ? 2 : 1);
 export const costOf = (list) => list.reduce((s, u) => s + (u.vip ? 0 : UNITS[u.t].cost), 0);
 
+const SUPPORT = { medic: true, drummer: true, scribbler: true }; // happiest at the back
+
 // Front rank first, shooters behind, healers at the back.
 // Keeps clear of anybody in `taken`.
 export function formation(map, team, army, taken = [], start = map.zone.inner + 2.2) {
   const side = team ? 1 : -1, out = [];
-  const rank = (t) => (UNITS[t].shot ? 2 : UNITS[t].role === 'medic' ? 3 : UNITS[t].size > 2 ? 1 : 0);
+  const rank = (t) => (UNITS[t].shot ? 2 : SUPPORT[UNITS[t].role] ? 3 : UNITS[t].size > 2 ? 1 : 0);
   const all = Object.entries(army).flatMap(([t, n]) => Array(n).fill(t)).sort((a, b) => rank(a) - rank(b));
   let x = start;
-  const per = Math.max(4, Math.ceil(Math.sqrt(all.length) * 1.5));
+  const per = Math.min(Math.floor((map.zone.depth * 2 - 1) / 1.25), Math.max(4, Math.ceil(Math.sqrt(all.length) * 1.5)));
   while (all.length) {
     // One wide body takes a rank of its own size
     const big = UNITS[all[0]].size, row = [];
@@ -84,13 +86,13 @@ export function randomArmy(ink, rnd = Math.random, only = null) {
   const n = 2 + Math.floor(rnd() * 3);
   while (kinds.length < Math.min(n, pool.length)) {
     const u = pool[Math.floor(rnd() * pool.length)];
-    if (!kinds.includes(u) && !(u.role === 'medic' && !kinds.length)) kinds.push(u);
+    if (!kinds.includes(u) && !(SUPPORT[u.role] && !kinds.some((k) => !SUPPORT[k.role]))) kinds.push(u);
   }
   const army = {}; let left = ink, count = 0;
   for (const u of [...kinds].sort((a, b) => b.cost - a.cost)) if (u.cost <= left) { army[u.id] = 1; left -= u.cost; count++; }
-  for (let i = 0; i < 400 && count < 60; i++) {
+  for (let i = 0; i < 400 && count < 120; i++) {
     const u = kinds[Math.floor(rnd() * kinds.length)];
-    if (u.cost > left || (u.role === 'medic' && army[u.id] >= 3)) { if (!kinds.some((k) => k.cost <= left && k.role !== 'medic')) break; continue; }
+    if (u.cost > left || (SUPPORT[u.role] && army[u.id] >= 3)) { if (!kinds.some((k) => k.cost <= left && !SUPPORT[k.role])) break; continue; }
     army[u.id] = (army[u.id] || 0) + 1; left -= u.cost; count++;
   }
   return army;

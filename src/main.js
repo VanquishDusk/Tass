@@ -11,7 +11,7 @@ import { Input } from './input.js';
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = '') => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
 const num = (n) => n.toLocaleString('en-US');
-const BRUSH = [1, 4, 9];
+const BRUSH = [1, 4, 9, 25];
 const KEY = 'tass.v1';
 const SWATCH = { notebook: '#a9c8ec', meadow: '#6fbf58', bridge: '#ffc93d', pond: '#a5dbf3' };
 
@@ -20,7 +20,7 @@ try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch 
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 
 // Something good to look at the first time anybody opens the sandbox.
-const starter = () => [...formation(MAPS[0], 0, { swordsman: 5, clubber: 6, archer: 6, giant: 1 }), ...formation(MAPS[0], 1, { knight: 3, brawler: 8, musketeer: 3, berserker: 2, bomber: 2 })];
+const starter = () => [...formation(MAPS[0], 0, { swordsman: 5, cook: 5, drummer: 1, pilot: 6, hammerer: 2, giant: 1 }), ...formation(MAPS[0], 1, { samurai: 3, brawler: 8, sumo: 2, vampire: 2, rocketeer: 2, scribbler: 1 })];
 
 class Game {
   constructor() {
@@ -124,7 +124,7 @@ class Game {
   clear(team) { if (this.level && team) return; this.snap(); this.rebuild(this.army.filter((u) => u.team !== team || u.vip)); this.count(); this.sound.scratch(); }
 
   dice() {
-    this.snap(); const ink = this.level ? this.level.ink : 1200 + Math.floor(Math.random() * 14) * 250;
+    this.snap(); const ink = this.level ? this.level.ink : 1500 + Math.floor(Math.random() * 26) * 300;
     const kept = this.level ? this.army.filter((u) => u.team || u.vip) : [], red = formation(this.map, 0, randomArmy(ink, Math.random, this.level && this.level.only), kept.filter((u) => u.vip));
     this.rebuild(this.level ? [...kept, ...red] : [...red, ...formation(this.map, 1, randomArmy(ink))]); this.count(); this.sound.start();
   }
@@ -288,13 +288,15 @@ class Game {
     const left = this.level ? this.level.ink - this.spent(0) : 1e9;
     $('cards').innerHTML = UNIT_LIST.filter((u) => u.group === this.group).map((u) => `<button data-u="${u.id}" aria-pressed="${u.id === this.unit && this.tool === 'place'}" class="${u.cost > left || !this.allowed(u) ? 'no' : ''}"><img alt="" src="${this.faces[u.id][0]}">${u.name}<em>${icon('ink')}${num(u.cost)}</em></button>`).join('');
     const u = UNITS[this.unit]; $('blurb').innerHTML = `<b>${u.name}</b>${u.blurb}`;
+    const c = $('cards'), p = c.querySelector('[aria-pressed=true]');
+    if (p && this.seen !== this.unit) { this.seen = this.unit; const l = p.offsetLeft - c.offsetLeft; if (l < c.scrollLeft || l + p.offsetWidth > c.scrollLeft + c.clientWidth) c.scrollLeft = l - (c.clientWidth - p.offsetWidth) / 2; }
   }
 
   buildUI() {
     const on = (id, f) => $(id).addEventListener('click', (e) => { this.sound.wake(); f(e); }), open = (id) => { this.release(); this.sound.ui(); $(id).showModal(); };
     on('go-sandbox', () => { this.fresh = true; this.sound.ui(); this.sandbox(); });
     on('go-campaign', () => { this.listLevels(); open('d-levels'); });
-    on('go-random', () => { this.level = null; this.setMap(MAPS[Math.floor(Math.random() * MAPS.length)]); this.past = []; this.fresh = true; const ink = 2000 + Math.floor(Math.random() * 12) * 250; this.army = [...formation(this.map, 0, randomArmy(ink)), ...formation(this.map, 1, randomArmy(ink))]; this.edit(); this.fight(); });
+    on('go-random', () => { this.level = null; this.setMap(MAPS[Math.floor(Math.random() * MAPS.length)]); this.past = []; this.fresh = true; const ink = 2500 + Math.floor(Math.random() * 23) * 300; this.army = [...formation(this.map, 0, randomArmy(ink)), ...formation(this.map, 1, randomArmy(ink))]; this.edit(); this.fight(); });
     on('go-help', () => open('d-help')); on('go-set', () => open('d-set')); on('settings', () => open('d-set')); on('s-help', () => { $('d-set').close(); open('d-help'); });
     on('home', () => { this.sound.ui(0.8); this.title(); });
     on('maps', () => { if (this.level || this.mode !== 'setup') return; this.listMaps(); open('d-maps'); });
