@@ -3,7 +3,7 @@ import { View } from './render/view.js';
 import { World, PER_SIDE } from './sim/world.js';
 import { MAPS, mapById } from './sim/maps.js';
 import { UNITS, UNIT_LIST, GROUPS } from './sim/units.js';
-import { LEVELS, starsFor, costOf, formation, randomArmy } from './sim/levels.js';
+import { LEVELS, CHAPTERS, isOpen, starsFor, costOf, formation, randomArmy, giveOrders, guardSpot } from './sim/levels.js';
 import { HIP, clamp } from './sim/body.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
@@ -40,7 +40,9 @@ class Game {
   }
 
   // ------------------------------------------------------------------ modes
-  setMode(m) { this.mode = m; document.body.dataset.mode = m; document.body.classList.toggle('level', !!this.level); this.view.look.zones.visible = m === 'setup'; this.view.showGhosts([], 1); }
+  setMode(m) {
+    if (m === 'title') { const i = this.upTo(); $('go-campaign').querySelector('small').textContent = i < 0 ? 'All 17 battles won. Go back for more stars'.replace('17', LEVELS.length) : `${Object.keys(save.stars).length ? 'Next up' : 'Start with'} battle ${i + 1}: ${LEVELS[i].name}`; }
+    this.mode = m; document.body.dataset.mode = m; document.body.classList.toggle('level', !!this.level); this.view.look.zones.visible = m === 'setup'; this.view.showGhosts([], 1); }
   setMap(m) { this.map = m; this.view.setMap(m); $('mapname').textContent = m.name; }
 
   demo() {
@@ -62,20 +64,23 @@ class Game {
 
   campaign(i) {
     const l = LEVELS[i]; this.level = { ...l, i }; this.setMap(mapById(l.map));
-    this.army = formation(this.map, 1, l.foe); this.past = []; this.edit(); this.toast(l.tip, 5200);
+    this.army = [...guardSpot(l, this.map), ...formation(this.map, 1, l.foe)]; this.past = [];
+    if (l.only && UNITS[this.unit].group !== l.only) { this.unit = UNIT_LIST.find((u) => u.group === l.only).id; this.group = l.only; }
+    this.edit(); this.toast(l.tip, 6000);
   }
 
   // Back to placing fighters, with everyone on their marks.
   edit() {
     this.release(); this.paused = false; this.speed = 1; this.slow = 1;
     this.rebuild(this.army); this.setMode('setup'); this.view.home(this.fresh !== false); this.fresh = false;
-    this.setTool('place'); this.count(); this.showCards();
+    this.setTool('place'); this.count(); this.showCards(); this.showGoal();
   }
 
   fight() {
     if (this.mode === 'over') this.rebuild(this.army);
     const n = [0, 1].map((t) => this.army.filter((u) => u.team === t).length);
     if (!n[0] || !n[1]) return this.toast(this.level ? 'Put some fighters on the red side first.' : `The ${n[0] ? 'blue' : 'red'} side is empty. Add some fighters or roll the dice.`);
+    if (this.level) giveOrders(this.world, this.level);
     this.setMode('battle'); this.world.fighting = true; this.paused = false; this.setSpeed(1); this.setAuto(true); this.slow = 1; this.endT = 0; this.began = this.world.time; this.world.lastHurt = this.world.time;
     this.sound.start(); this.syncPause();
     if (!save.drove) this.toast(document.body.classList.contains('touch') ? 'Tap any fighter to take over' : 'Click any fighter to take over', 3600);
@@ -83,11 +88,12 @@ class Game {
 
   finish() {
     const w = this.world.winner, W = this.world; this.release(); this.setMode('over');
-    const best = [...W.units].sort((a, b) => b.dealt + b.kills * 20 - a.dealt - a.kills * 20)[0], left = W.units.filter((u) => u.alive).length;
+    const best = [...W.units].sort((a, b) => b.dealt + b.kills * 20 - a.dealt - a.kills * 20)[0], left = W.units.filter((u) => u.alive && (w === 2 || u.team === w)).length, orders = W.orders || {};
     $('over').dataset.w = w; const won = this.level && w === 0;
     $('over').querySelector('h2').textContent = w === 2 ? 'Nobody wins' : this.level ? (won ? 'Red wins!' : 'Blue wins') : w ? 'Blue wins!' : 'Red wins!';
     const secs = Math.round(W.time - this.began);
-    $('facts').textContent = `${left ? `${left} still standing after ${secs} seconds. ` : `All gone in ${secs} seconds. `}${best && best.kills ? `Star turn: ${best.team ? 'blue' : 'red'} ${best.def.name.toLowerCase()}, ${best.kills} ${best.kills === 1 ? 'knockout' : 'knockouts'}.` : ''}`;
+    const why = w === 1 && orders.guard && !orders.guard.alive ? `The ${orders.guard.def.name} is down. ` : w === 0 && orders.hold && W.alive[1] ? 'You held out! ' : '';
+    $('facts').textContent = `${why}${left ? `${left} still standing after ${secs} seconds. ` : `All gone in ${secs} seconds. `}${best && best.kills ? `Star turn: ${best.team ? 'blue' : 'red'} ${best.def.name.toLowerCase()}, ${best.kills} ${best.kills === 1 ? 'knockout' : 'knockouts'}.` : ''}`;
     $('stars').innerHTML = '';
     if (won) {
       const s = starsFor(this.level, costOf(this.army.filter((u) => u.team === 0))); save.stars[this.level.i] = Math.max(s, save.stars[this.level.i] || 0); store();
@@ -115,12 +121,12 @@ class Game {
     if (!this.level) { save.army = this.army.map(({ t, team, x, z }) => ({ t, team, x: +x.toFixed(2), z: +z.toFixed(2) })); save.map = this.map.id; store(); }
     else if (this.faces) this.showCards();
   }
-  clear(team) { if (this.level && team) return; this.snap(); this.rebuild(this.army.filter((u) => u.team !== team)); this.count(); this.sound.scratch(); }
+  clear(team) { if (this.level && team) return; this.snap(); this.rebuild(this.army.filter((u) => u.team !== team || u.vip)); this.count(); this.sound.scratch(); }
 
   dice() {
     this.snap(); const ink = this.level ? this.level.ink : 1200 + Math.floor(Math.random() * 14) * 250;
-    const red = formation(this.map, 0, randomArmy(ink));
-    this.rebuild(this.level ? [...this.army.filter((u) => u.team), ...red] : [...red, ...formation(this.map, 1, randomArmy(ink))]); this.count(); this.sound.start();
+    const kept = this.level ? this.army.filter((u) => u.team || u.vip) : [], red = formation(this.map, 0, randomArmy(ink, Math.random, this.level && this.level.only), kept.filter((u) => u.vip));
+    this.rebuild(this.level ? [...kept, ...red] : [...red, ...formation(this.map, 1, randomArmy(ink))]); this.count(); this.sound.start();
   }
 
   // Spots a brush stroke at a point would fill.
@@ -148,6 +154,7 @@ class Game {
   brushEnd() { if (this.stroke && !this.stroke.n) this.past.pop(); this.stroke = null; this.count(); }
 
   put(px, py, loud) {
+    if (!this.allowed(UNITS[this.unit])) { if (loud) this.toast(`${GROUPS.find((g) => g.id === this.level.only).name} fighters only in this battle.`); return 0; }
     const spots = this.spots(px, py); if (!spots) return 0;
     let n = 0, why = '';
     for (const s of spots) {
@@ -163,6 +170,7 @@ class Game {
   }
   eraseAt(px, py) {
     const u = this.view.pick(this.world, px, py, 14); if (!u || (this.level && u.team)) return false;
+    if (this.army.some((a) => a.id === u.id && a.vip)) { this.toast(`The ${u.def.name} has to stay. He is who you are protecting.`); return false; }
     this.world.remove(u); this.army = this.army.filter((a) => a.id !== u.id); this.sound.scratch(); this.view.fx.puff(this.world.x[u.b + HIP], u.ground + 0.8, this.world.z[u.b + HIP], 6, 0.12 * u.s, this.view.dust, 1.2); return true;
   }
   quickErase(px, py) { if (this.mode !== 'setup') return; this.snap(); if (!this.eraseAt(px, py)) this.past.pop(); this.count(); }
@@ -219,12 +227,27 @@ class Game {
     const tall = innerHeight > innerWidth, wide = innerWidth > 860;
     this.view.frame(this.mode === 'title' && wide ? -0.17 : 0, this.mode === 'setup' ? (tall ? 0.09 : 0.07) : this.mode === 'over' ? 0.1 : this.mode === 'title' && tall ? 0.09 : 0, real);
     this.view.update(this.world, dt, real, this.me); this.view.render();
-    if (this.mode === 'battle' || this.mode === 'over') this.score();
+    if (this.mode === 'battle' || this.mode === 'over') { this.score(); this.showGoal(); }
   }
+
+  // The line under the scores: what this battle asks for, and how it is going.
+  showGoal() {
+    const l = this.level, W = this.world, o = this.mode === 'battle' && W.orders; let t = l && l.twist && this.mode !== 'over' ? l.twist : '';
+    if (t && o) {
+      const s = (n) => `${Math.max(0, Math.ceil(n))}s`;
+      if (o.hold) t = `Hold out: ${s(o.hold - W.fought)}`;
+      else if (o.guard) t = `${o.guard.def.name}: ${Math.max(0, Math.ceil((100 * o.guard.hp) / o.guard.maxHp))}%`;
+      else if (l.wave) t = o.wave ? `Second wave in ${s(o.wave.at - W.fought)}` : 'Last wave';
+    }
+    if (t === this.goalText) return;
+    this.goalText = t; $('goal').textContent = t; document.body.classList.toggle('orders', !!t);
+  }
+  allowed(u) { return !this.level || !this.level.only || u.group === this.level.only; }
 
   hear(W) {
     const cam = this.view.camera.position, mute = this.mode === 'title';
     for (const e of W.events) {
+      if (e.t === 'wave') { this.toast('Here comes the second wave!'); this.sound.start(); }
       if (e.x === undefined) continue;
       this.view.fx.handle(e, W, this.view.dust);
       if (!mute) this.sound.play(e, clamp(1.25 - Math.hypot(e.x - cam.x, e.y - cam.y, e.z - cam.z) / 62, 0, 1));
@@ -263,7 +286,7 @@ class Game {
     if (!this.faces) return;
     $('tabs').innerHTML = GROUPS.map((g) => `<button role="tab" data-g="${g.id}" aria-selected="${g.id === this.group}">${g.name}</button>`).join('');
     const left = this.level ? this.level.ink - this.spent(0) : 1e9;
-    $('cards').innerHTML = UNIT_LIST.filter((u) => u.group === this.group).map((u) => `<button data-u="${u.id}" aria-pressed="${u.id === this.unit && this.tool === 'place'}" class="${u.cost > left ? 'no' : ''}"><img alt="" src="${this.faces[u.id][0]}">${u.name}<em>${icon('ink')}${num(u.cost)}</em></button>`).join('');
+    $('cards').innerHTML = UNIT_LIST.filter((u) => u.group === this.group).map((u) => `<button data-u="${u.id}" aria-pressed="${u.id === this.unit && this.tool === 'place'}" class="${u.cost > left || !this.allowed(u) ? 'no' : ''}"><img alt="" src="${this.faces[u.id][0]}">${u.name}<em>${icon('ink')}${num(u.cost)}</em></button>`).join('');
     const u = UNITS[this.unit]; $('blurb').innerHTML = `<b>${u.name}</b>${u.blurb}`;
   }
 
@@ -303,7 +326,18 @@ class Game {
 
   nextBrush() { this.brush = (this.brush + 1) % BRUSH.length; $('brush').innerHTML = `<b>x${BRUSH[this.brush]}</b>`; this.sound.ui(1 + this.brush * 0.15); }
   listMaps() { $('maplist').innerHTML = MAPS.map((m) => `<button data-m="${m.id}" aria-pressed="${m === this.map}" style="border-left-color:${SWATCH[m.id]}">${m.name}<small>${m.note}</small></button>`).join(''); }
-  listLevels() { $('levels').innerHTML = LEVELS.map((l, i) => `<button data-i="${i}" ${i && !save.stars[i - 1] && !save.stars[i] ? 'disabled' : ''}><b>${i + 1}</b>${l.name}<small>${[1, 2, 3].map((s) => icon('star', s <= (save.stars[i] || 0) ? 'on' : '')).join('')}</small></button>`).join(''); }
+// The first battle that is open and not yet won, or -1.
+  upTo() { return LEVELS.findIndex((l, i) => !save.stars[i] && isOpen(i, save.stars)); }
+  listLevels() {
+    const next = this.upTo(), star = (i) => [1, 2, 3].map((s) => icon('star', s <= (save.stars[i] || 0) ? 'on' : '')).join('');
+    $('levels').innerHTML = CHAPTERS.map((c) => {
+      const got = LEVELS.slice(c.from, c.to).reduce((s, _, k) => s + (save.stars[c.from + k] || 0), 0);
+      return `<h3>${c.name}<span>${icon('star', 'on')}${got} / ${(c.to - c.from) * 3}</span></h3><p>${c.story}</p><div>${LEVELS.slice(c.from, c.to).map((l, k) => {
+        const i = c.from + k;
+        return `<button data-i="${i}" class="${i === next ? 'yellow' : ''}" ${isOpen(i, save.stars) ? '' : 'disabled'}><b>${i + 1}</b><span>${l.name}${l.twist ? `<em>${l.twist}</em>` : ''}<small>${star(i)}</small></span></button>`;
+      }).join('')}</div>`;
+    }).join('');
+  }
 
   // Single key presses; held keys are handled in Input.tick.
   press(k) {

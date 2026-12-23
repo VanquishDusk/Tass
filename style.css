@@ -125,10 +125,18 @@ kbd{font:inherit;font-size:15px;border:1.8px solid var(--ink);border-radius:6px;
 #maplist button{display:grid;gap:3px;text-align:left;padding:10px 14px 12px;font-size:25px;border-left-width:16px}
 #maplist small,#levels small{font:16px/1.25 "Patrick Hand",cursive}
 #maplist button[aria-pressed=true]{background:var(--yellow);color:var(--ink)}
-#levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:12px;margin-top:14px}
+#levels h3{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:26px;margin-top:20px}#levels h3 span{display:inline-flex;align-items:center;gap:3px;font-size:19px;white-space:nowrap}
+#levels h3+p{line-height:1.25}
+#levels>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:12px;margin-top:10px}
 #levels button{display:grid;grid-template-columns:auto 1fr;gap:0 10px;text-align:left;align-items:center;padding:8px 12px 9px;font-size:21px}
-#levels b{font-size:38px;font-weight:900;grid-row:span 2;min-width:1.1ch;text-align:center}
-#levels small{display:flex;align-items:center;gap:1px}#levels small svg{width:19px;height:19px;fill:#fff;stroke-width:1.8}#levels small .on{fill:var(--yellow)}
+#levels b{font-size:38px;font-weight:900;min-width:1.1ch;text-align:center}
+#levels em{display:block;font:16px/1.2 "Patrick Hand",cursive}
+#levels small{display:flex;align-items:center;gap:1px;margin-top:2px}#levels svg{width:19px;height:19px;fill:#fff;stroke-width:1.8}#levels svg.on{fill:var(--yellow)}#levels .yellow svg.on{fill:var(--ink)}
+
+/* What a special battle asks for */
+#goal{--y:66px;position:fixed;left:0;right:0;top:calc(var(--y) + var(--t));margin:auto;width:max-content;max-width:92%;background:var(--yellow);border:2.5px solid var(--ink);border-radius:var(--wob);padding:1px 14px 3px;font:400 20px/1.3 "Londrina Solid",Impact,sans-serif;pointer-events:none}
+#goal:empty,body[data-mode=title] #goal,body[data-mode=over] #goal{display:none}
+body.orders #toast{top:calc(112px + var(--t))}
 
 /* Narrow: tray becomes a full-width sheet */
 @media(max-width:860px){
@@ -149,6 +157,7 @@ kbd{font:inherit;font-size:15px;border:1.8px solid var(--ink);border-radius:6px;
   #title::before{background:linear-gradient(rgba(255,254,250,.95),rgba(255,254,250,.6) 26%,rgba(255,254,250,0) 40%,rgba(255,254,250,0) 48%,rgba(255,254,250,.75) 66%)}
   .logo h1{font-size:33vw;justify-content:center}.logo p{text-align:center}#menu{width:100%;max-width:420px;margin:0 auto}
   #toast{top:calc(124px + var(--t))}
+  body[data-mode=setup] #goal{--y:120px}body.driving #goal{--y:124px}body.orders #toast{top:calc(168px + var(--t))}
 }
 /* Phones on their side */
 @media(max-height:480px) and (min-width:561px){

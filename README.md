@@ -12,8 +12,8 @@ npm start        # then open http://localhost:8000
 
 Any static host works too, GitHub Pages included.
 
+- **Campaign**: 17 battles in two chapters, as Red on a limited supply of ink; spend less for more stars. Chapter 2 adds twists: second waves, a King to protect, holding out against the clock and restricted fighters
 - **Sandbox**: any army on either side, up to 120 each
-- **Campaign**: 12 battles as Red on a limited supply of ink; spend less for more stars
 - **Surprise battle**: two random armies, straight to the fight
 - **Take over any fighter** mid-battle and swing, shoot and jump yourself
 

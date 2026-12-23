@@ -28,6 +28,8 @@ export class World {
     this.alive = [0, 0];
     this.fighting = false;
     this.winner = -1; // 0 red, 1 blue, 2 draw
+    this.fought = 0; // seconds since the fight began
+    this.orders = null; // special rules, see levels.js
     this.lastHurt = 0;
     this.shots = [];
     this.stuck = [];
@@ -129,9 +131,16 @@ export class World {
     this.stepShots(dt);
     this.stepLoose(dt);
     if (this.fighting && this.winner < 0) {
+      this.fought += dt;
+      const o = this.orders, late = o && o.wave;
+      if (late && (this.fought >= late.at || !this.alive[1])) {
+        for (const s of late.list) this.spawn(s.t, s.team, s.x, s.z);
+        o.wave = null; this.lastHurt = this.time; this.emit({ t: 'wave' });
+      }
       const [r, b] = this.alive;
       const dull = this.time - this.lastHurt > 40; // nobody can reach anybody
-      if (!r || !b || dull) { this.winner = dull && r && b ? 2 : r ? 0 : b ? 1 : 2; this.emit({ t: 'end', winner: this.winner }); }
+      const fell = o && o.guard && !o.guard.alive, held = o && o.hold && this.fought >= o.hold && r;
+      if (!r || !b || dull || fell || held) { this.winner = fell ? 1 : held ? 0 : dull && r && b ? 2 : r ? 0 : b ? 1 : 2; this.emit({ t: 'end', winner: this.winner }); }
     }
   }
 

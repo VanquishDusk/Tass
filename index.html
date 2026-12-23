@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>TASS</title>
-<meta name="claude:search" content="TASS, the Totally Accurate Stickman Simulator: a 3D physics battle game where red and blue ink stickmen fight across an open notebook, a meadow, a ruler bridge and a frozen pond. Place fighters on each side, press Fight and watch the ragdolls, or take over any fighter yourself. Sandbox and campaign, for phone and computer. A wobbly battle simulator in a doodle style.">
+<meta name="claude:search" content="TASS, the Totally Accurate Stickman Simulator: a 3D physics battle game where red and blue ink stickmen fight across an open notebook, a meadow, a ruler bridge and a frozen pond. Win a 17-battle campaign on limited ink, or build both armies in the sandbox, then press Fight, watch the ragdolls or take over any fighter yourself. For phone and computer. A wobbly battle simulator in a doodle style.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#a9d6d0">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,8 +37,8 @@
     <p>Totally Accurate Stickman Simulator</p>
   </div>
   <nav id="menu">
-    <button id="go-sandbox" class="big yellow">Sandbox<small>Any army, any size, both sides</small></button>
-    <button id="go-campaign" class="big">Campaign<small>12 battles, limited ink</small></button>
+    <button id="go-campaign" class="big yellow">Campaign<small>17 battles, limited ink</small></button>
+    <button id="go-sandbox" class="big">Sandbox<small>Any army, any size, both sides</small></button>
     <button id="go-random" class="big">Surprise battle<small>Just show me a fight</small></button>
     <div class="pair"><button id="go-help">How to play</button><button id="go-set">Settings</button></div>
   </nav>
@@ -54,6 +54,8 @@
   </div>
   <div class="right"><button id="settings" class="icon" aria-label="Settings"><svg><use href="#i-gear"/></svg></button></div>
 </header>
+
+<p id="goal" role="status"></p>
 
 <section id="tray" aria-label="Choose fighters">
   <p id="blurb"></p>
